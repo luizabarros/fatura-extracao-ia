@@ -1,4 +1,5 @@
 import { Sequelize } from 'sequelize';
+import { Invoice } from '../modules/invoices/invoice.model';
 import { env } from './env';
 
 export const sequelize = new Sequelize({
@@ -16,6 +17,8 @@ export const sequelize = new Sequelize({
     idle: 10000,
   },
 });
+
+Invoice.initModel(sequelize);
 
 export async function connectDatabase(): Promise<void> {
   try {
