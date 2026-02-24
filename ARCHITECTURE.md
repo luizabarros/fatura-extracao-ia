@@ -109,11 +109,23 @@ SQS elimina a necessidade de gerenciar infraestrutura de Redis separada e é nat
 
 ### 2.7 Containerização — Docker
 
-**Escolha:** Docker + docker-compose para ambiente de desenvolvimento  
+**Escolha:** Docker + docker-compose com todos os serviços containerizados (API, Worker e PostgreSQL)  
 **Por quê:**
-- Garante que qualquer avaliador rode o projeto localmente com um único comando
-- docker-compose sobe PostgreSQL local para desenvolvimento sem depender do RDS
-- Em produção (EC2), a aplicação roda diretamente com PM2 (sem Docker, para simplicidade no free tier)
+- Portabilidade total: qualquer avaliador sobe o projeto inteiro com `docker-compose up --build`, sem precisar ter Node.js instalado localmente
+- Isolamento de ambiente: garante que a aplicação roda de forma idêntica em qualquer máquina
+- Volume compartilhado entre `api` e `worker` para os arquivos temporários de upload
+- `DB_HOST` é sobrescrito automaticamente para `postgres` (nome do serviço Docker) via `environment`, sem necessidade de alterar o `.env`
+- Em produção (EC2), a aplicação roda com PM2 diretamente — Docker é usado para desenvolvimento local e portabilidade
+
+**Dois modos de execução local:**
+```bash
+# Modo completo — tudo containerizado (recomendado para avaliação)
+docker-compose up --build
+
+# Modo híbrido — só banco no Docker, app local (mais rápido para desenvolvimento)
+docker-compose up postgres
+npm run dev
+```
 
 ---
 
@@ -244,7 +256,7 @@ gdSavings            = compensatedEnergyValue
 ```
 1. Cliente faz POST /api/invoices/upload com arquivo PDF
 2. Multer valida: apenas PDF, máx 10MB
-3. API salva arquivo temporariamente em /tmp
+3. API salva arquivo temporariamente em /uploads
 4. SqsProducer envia mensagem para SQS com { jobId, filePath, fileName, clientId }
 5. API retorna 202 Accepted com { jobId }
 6. Worker consome mensagem do SQS
@@ -288,6 +300,6 @@ Esta abordagem demonstra maturidade de processo: a IA é uma ferramenta, não o 
 | Upload | Multer |
 | Testes | Jest + Supertest |
 | Process Manager | PM2 |
-| Containerização (dev) | Docker + docker-compose |
+| Containerização | Docker + docker-compose (API + Worker + PostgreSQL) |
 | Hospedagem | AWS EC2 t2.micro |
 | CI/CD | — (fora do escopo) |

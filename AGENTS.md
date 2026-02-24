@@ -23,6 +23,7 @@ Documentação completa de decisões técnicas: `ARCHITECTURE.md`
 | Banco | PostgreSQL via Sequelize 6 |
 | Testes | Jest + Supertest |
 | Processo | PM2 (dois processos: API + Worker) |
+| Containerização | Docker + docker-compose (API + Worker + PostgreSQL) |
 
 ---
 
@@ -71,6 +72,23 @@ src/
 - `src/worker.process.ts` → sobe o consumer do SQS (processo separado)
 
 Esses dois arquivos **nunca devem ser mesclados** em um só.
+
+---
+
+## Docker
+
+Todos os serviços rodam via docker-compose:
+
+```bash
+# Sobe tudo (recomendado para avaliação)
+docker-compose up --build
+
+# Apenas banco (para desenvolvimento local com hot reload)
+docker-compose up postgres
+npm run dev
+```
+
+O `DB_HOST` é sobrescrito automaticamente para `postgres` dentro da rede Docker — não alterar o `.env` para isso.
 
 ---
 
