@@ -33,9 +33,6 @@ services:
 volumes:
   lumi_postgres_data:
 ```
-
-**Nota:** Não incluir a aplicação no docker-compose. O avaliador roda `docker-compose up -d` para o banco e `npm run dev` para a API.
-
 ---
 
 ## 2. Dockerfile (para deploy no EC2)
@@ -156,7 +153,7 @@ Link para ARCHITECTURE.md com breve resumo das principais decisões.
 
 - Node.js 20+
 - Docker e Docker Compose
-- Conta AWS (para SQS, EC2, RDS) ou apenas PostgreSQL local via Docker para dev
+- Conta AWS (para S3, SQS, EC2, RDS) ou apenas PostgreSQL local via Docker para dev
 
 ## Configuração Local (Desenvolvimento)
 
@@ -252,3 +249,4 @@ evtSource.onmessage = (e) => console.log(JSON.parse(e.data));
 - [ ] `npm test` passa com todos os testes
 - [ ] README cobre todos os passos necessários para um avaliador rodar o projeto do zero
 - [ ] `.env` não está commitado no repositório (verificar `.gitignore`)
+

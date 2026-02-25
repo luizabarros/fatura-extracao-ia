@@ -1,19 +1,19 @@
 import express, { Request, Response, NextFunction } from 'express';
-import cors from 'cors';
 import { AppError } from './shared/errors/app.error';
-import dashboardRouter from './modules/dashboard/dashboard.controller';
-import invoiceRouter from './modules/invoices/invoice.controller';
+import cors from 'cors';
+import dashboardRouter from './modules/dashboard/routes/dashboard.routes';
+import invoiceRouter from './modules/invoices/routes/invoice.routes';
+import sseRouter from './sse/sse.routes';
 
 const app = express();
 
 app.use(cors());
 app.use(express.json());
 
-// Rotas
 app.use('/api/invoices', invoiceRouter);
 app.use('/api/dashboard', dashboardRouter);
+app.use('/events', sseRouter);
 
-// Health check
 app.get('/health', (_req, res) => res.json({ status: 'ok' }));
 
 app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {

@@ -1,10 +1,10 @@
-import fs from 'fs';
 import { Readable } from 'stream';
 import { AppError } from '../../shared/errors/app.error';
-import { InvoiceService } from '../../modules/invoices/invoice.service';
-import { InvoiceRepository } from '../../modules/invoices/invoice.repository';
+import { InvoiceService } from '../../modules/invoices/services/invoice.service';
+import { InvoiceRepository } from '../../modules/invoices/repositories/invoice.repository';
 import { SqsProducer } from '../../queue/producer';
-import { InvoiceResponseDto } from '../../modules/invoices/invoice.dto';
+import { InvoiceResponseDto } from '../../modules/invoices/dtos/invoice.dto';
+import { IStorageService } from '../../shared/interfaces/storage.interface';
 
 jest.mock('uuid', () => ({
   v4: () => 'test-uuid',
@@ -21,7 +21,7 @@ function makeFile(overrides: Partial<Express.Multer.File> = {}): Express.Multer.
     path: 'uploads/invoice.pdf',
     size: 1234,
     stream: new Readable(),
-    buffer: Buffer.from(''),
+    buffer: Buffer.from('pdf'),
     ...overrides,
   };
 }
@@ -35,12 +35,22 @@ describe('InvoiceService', () => {
     sendMessage: jest.fn<Promise<void>, [unknown]>(),
   } as unknown as SqsProducer;
 
+  const storageService = {
+    uploadObject: jest.fn<Promise<string>, [unknown]>(),
+    downloadToFile: jest.fn<Promise<void>, [string, string]>(),
+    deleteObject: jest.fn<Promise<void>, [string]>(),
+  } as unknown as IStorageService;
+
   beforeEach(() => {
     jest.clearAllMocks();
   });
 
   it('should throw AppError when file is not provided', async () => {
-    const service = new InvoiceService(invoiceRepository, sqsProducer);
+    const service = new InvoiceService(
+      invoiceRepository,
+      sqsProducer,
+      storageService,
+    );
 
     await expect(
       service.uploadInvoice(undefined, 'client-1'),
@@ -48,7 +58,11 @@ describe('InvoiceService', () => {
   });
 
   it('should enqueue message and return upload result', async () => {
-    const service = new InvoiceService(invoiceRepository, sqsProducer);
+    const service = new InvoiceService(
+      invoiceRepository,
+      sqsProducer,
+      storageService,
+    );
     const file = makeFile();
 
     await expect(service.uploadInvoice(file, 'client-1')).resolves.toEqual(
@@ -61,26 +75,30 @@ describe('InvoiceService', () => {
   });
 
   it('should delete temp file and throw AppError when SQS fails', async () => {
-    const service = new InvoiceService(invoiceRepository, sqsProducer);
+    const service = new InvoiceService(
+      invoiceRepository,
+      sqsProducer,
+      storageService,
+    );
     const file = makeFile();
 
-    const unlinkSpy = jest
-      .spyOn(fs, 'unlinkSync')
-      .mockImplementation(() => undefined);
-    jest.spyOn(fs, 'existsSync').mockReturnValue(true);
     sqsProducer.sendMessage = jest
       .fn<Promise<void>, [unknown]>()
       .mockRejectedValue(new Error('SQS error'));
 
     await expect(service.uploadInvoice(file, 'client-1')).rejects.toEqual(
-      new AppError('Failed to queue invoice for processing', 500),
+      new AppError('Failed to queue invoice for processing.', 500),
     );
 
-    expect(unlinkSpy).toHaveBeenCalledWith(file.path);
+    expect(storageService.deleteObject).toHaveBeenCalledTimes(1);
   });
 
   it('should list invoices using repository', async () => {
-    const service = new InvoiceService(invoiceRepository, sqsProducer);
+    const service = new InvoiceService(
+      invoiceRepository,
+      sqsProducer,
+      storageService,
+    );
     const invoices: InvoiceResponseDto[] = [];
     invoiceRepository.findAll = jest.fn().mockResolvedValue(invoices);
 

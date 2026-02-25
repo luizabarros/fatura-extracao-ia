@@ -290,3 +290,5 @@ Entry point do Worker. Processo separado — não importa `app`.
 - [ ] `npm test` executa sem erros (mesmo que os testes estejam vazios)
 - [ ] Remover qualquer variável de `.env` obrigatória deve encerrar o processo com mensagem de erro clara
 - [ ] Nenhum `any` no código TypeScript
+
+

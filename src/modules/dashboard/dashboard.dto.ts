@@ -1,4 +1,4 @@
 export type {
   EnergyResultsDto,
   FinancialResultsDto,
-} from '../invoices/invoice.dto';
+} from '../invoices/dtos/invoice.dto';

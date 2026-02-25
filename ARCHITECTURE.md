@@ -7,36 +7,39 @@
 
 ---
 
-## 1. Visão Geral da Arquitetura
+## 1. Visao Geral da Arquitetura
 
 ```
 Cliente HTTP
-    │
-    ▼
-EC2 (Express API — server.ts)
-    │
-    ├── POST /api/invoices/upload   → valida PDF → envia mensagem ao SQS
-    ├── GET  /api/invoices          → consulta banco com filtros
-    ├── GET  /api/dashboard/energy-results
-    ├── GET  /api/dashboard/financial-results
-    └── GET  /events/:clientId      → SSE (Server-Sent Events)
-    
-    │
-    ▼
+    |
+    v
+EC2 (Express API � server.ts)
+    |
+    |-- POST /api/invoices/upload   -> valida PDF -> envia para S3 -> envia mensagem ao SQS
+    |-- GET  /api/invoices          -> consulta banco com filtros
+    |-- GET  /api/dashboard/energy-results
+    |-- GET  /api/dashboard/financial-results
+    |-- GET  /events/:clientId      -> SSE (Server-Sent Events)
+
+    |
+    v
+AWS S3 (storage)
+    |
+    v
 AWS SQS (fila de processamento)
-    │
-    ▼
-EC2 (Worker — worker.process.ts) [processo separado, gerenciado pelo PM2]
-    │
-    ├── Consome mensagem da fila SQS
-    ├── Envia PDF para Google File API
-    ├── Chama Gemini 1.5 Flash (multimodal)
-    ├── Calcula variáveis derivadas
-    ├── Persiste no RDS PostgreSQL via Sequelize
-    └── Notifica cliente via SSE (EventBus)
-    
-    │
-    ▼
+    |
+    v
+EC2 (Worker � worker.process.ts) [processo separado, gerenciado pelo PM2]
+    |
+    |-- Baixa PDF do S3
+    |-- Envia PDF para Google File API
+    |-- Chama Gemini 1.5 Flash (multimodal)
+    |-- Calcula variaveis derivadas
+    |-- Persiste no RDS PostgreSQL via Sequelize
+    |-- Notifica cliente via SSE (EventBus)
+
+    |
+    v
 AWS RDS PostgreSQL
 ```
 
@@ -204,7 +207,7 @@ Nesses módulos, LSP e ISP têm impacto reduzido dado o escopo do projeto. Forç
 
 | Método | Rota | Descrição |
 |---|---|---|
-| `POST` | `/api/invoices/upload` | Recebe PDF, envia para fila SQS, retorna `jobId` |
+| `POST` | `/api/invoices/upload` | Recebe PDF, envia para S3 e fila SQS, retorna `jobId` |
 | `GET` | `/api/invoices` | Lista faturas. Filtros: `?clientNumber=&referenceMonth=` |
 | `GET` | `/api/dashboard/energy-results` | Consumo total kWh vs Energia Compensada kWh |
 | `GET` | `/api/dashboard/financial-results` | Valor Total sem GD (R$) vs Economia GD (R$) |
@@ -223,8 +226,8 @@ Nesses módulos, LSP e ISP têm impacto reduzido dado o escopo do projeto. Forç
 | `reference_month` | VARCHAR(10) | ✅ | Mês de referência (ex: SET/2024) |
 | `electric_energy_kwh` | DECIMAL(10,2) | — | Energia Elétrica — quantidade |
 | `electric_energy_value` | DECIMAL(10,2) | — | Energia Elétrica — valor R$ |
-| `sceee_energy_kwh` | DECIMAL(10,2) | — | Energia SCEEE s/ICMS — quantidade |
-| `sceee_energy_value` | DECIMAL(10,2) | — | Energia SCEEE s/ICMS — valor R$ |
+| `sceee_energy_kwh` | DECIMAL(10,2) | — | Energia SCEE s/ ICMS — quantidade |
+| `sceee_energy_value` | DECIMAL(10,2) | — | Energia SCEE s/ ICMS — valor R$ |
 | `compensated_energy_kwh` | DECIMAL(10,2) | — | Energia Compensada GD I — quantidade |
 | `compensated_energy_value` | DECIMAL(10,2) | — | Energia Compensada GD I — valor R$ |
 | `public_lighting_contribution` | DECIMAL(10,2) | — | Contrib Ilum Pública Municipal |
@@ -255,20 +258,21 @@ gdSavings            = compensatedEnergyValue
 
 ```
 1. Cliente faz POST /api/invoices/upload com arquivo PDF
-2. Multer valida: apenas PDF, máx 10MB
-3. API salva arquivo temporariamente em /uploads
-4. SqsProducer envia mensagem para SQS com { jobId, filePath, fileName, clientId }
+2. Multer valida: apenas PDF, max 10MB (memory storage)
+3. API envia o PDF para o S3
+4. SqsProducer envia mensagem para SQS com { jobId, s3Key, fileName, clientId }
 5. API retorna 202 Accepted com { jobId }
 6. Worker consome mensagem do SQS
-7. Worker chama GeminiService.extractInvoiceData()
-   7.1. Faz upload do PDF para Google File API
-   7.2. Envia referência + prompt para Gemini 1.5 Flash com Response Schema
-   7.3. Recebe JSON estruturado
-8. Worker chama calculations.ts para calcular variáveis derivadas
-9. Worker chama InvoiceRepository.create() para persistir no banco
-10. Worker emite evento via SseManager notificando o clientId
-11. Cliente recebe notificação SSE com status "completed" ou "error"
-12. Worker deleta arquivo temporário
+7. Worker baixa o PDF do S3 para arquivo temporario
+8. Worker chama GeminiService.extractInvoiceData()
+   8.1. Faz upload do PDF para Google File API
+   8.2. Envia referencia + prompt para Gemini 1.5 Flash com Response Schema
+   8.3. Recebe JSON estruturado
+   8.4. Deleta o arquivo no Google File API
+9. Worker chama calculations.ts para calcular variaveis derivadas
+10. Worker chama InvoiceRepository.create() para persistir no banco
+11. Worker emite evento via SseManager notificando o clientId
+12. Worker limpa o arquivo temporario
 ```
 
 ---
@@ -298,8 +302,15 @@ Esta abordagem demonstra maturidade de processo: a IA é uma ferramenta, não o 
 | Banco | PostgreSQL (AWS RDS) |
 | ORM | Sequelize 6 |
 | Upload | Multer |
+| Storage | AWS S3 |
 | Testes | Jest + Supertest |
 | Process Manager | PM2 |
 | Containerização | Docker + docker-compose (API + Worker + PostgreSQL) |
 | Hospedagem | AWS EC2 t2.micro |
 | CI/CD | — (fora do escopo) |
+
+
+
+
+
+

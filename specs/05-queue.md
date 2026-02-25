@@ -20,9 +20,9 @@ O código do Gemini já existe e **não deve ser modificado**. O Worker apenas o
 ```typescript
 export interface SqsMessage {
   jobId: string;
-  filePath: string;    // caminho temporário do arquivo no servidor
+  s3Key: string;    // key do objeto no S3
   fileName: string;    // nome original do arquivo
-  clientId: string;    // ID do cliente para notificação SSE
+  clientId: string;    // ID do cliente para notificacao SSE
 }
 ```
 
@@ -55,7 +55,7 @@ import { env } from '../config/env';
 
 export interface SqsMessage {
   jobId: string;
-  filePath: string;
+  s3Key: string;
   fileName: string;
   clientId: string;
 }
@@ -75,85 +75,109 @@ export class SqsProducer {
 
 ## 4. src/queue/worker.ts
 
-**Atenção:** O código do Gemini (`processDocument`) deve ser integrado aqui sem modificações na lógica de IA. O Worker apenas orquestra.
+**Atencao:** O codigo do Gemini (`extractInvoiceData`) deve ser usado sem alterar a logica de IA. O Worker apenas orquestra.
 
 ```typescript
 import { ReceiveMessageCommand, DeleteMessageCommand } from '@aws-sdk/client-sqs';
 import { sqsClient } from '../config/sqs';
 import { env } from '../config/env';
 import { SqsMessage } from './producer';
-import { GeminiService } from '../modules/invoices/gemini.service';
-import { InvoiceRepository } from '../modules/invoices/invoice.repository';
+import { GeminiService } from '../modules/invoices/gemini/gemini.service';
+import { InvoiceRepository } from '../modules/invoices/repositories/invoice.repository';
 import { buildProcessedInvoice } from '../shared/calculations';
 import { sseManager } from '../sse/sse.manager';
+import { S3StorageService } from '../shared/storage/s3.storage';
+import { s3Client } from '../config/s3';
 import fs from 'fs';
+import os from 'os';
+import path from 'path';
 
 export class SqsWorker {
   private readonly geminiService: GeminiService;
   private readonly invoiceRepository: InvoiceRepository;
+  private readonly storageService: S3StorageService;
   private isPolling: boolean = false;
 
   constructor() {
     this.geminiService = new GeminiService();
     this.invoiceRepository = new InvoiceRepository();
+    this.storageService = new S3StorageService(s3Client);
   }
 
-  // Inicia o loop de polling do SQS
   start(): void {
     this.isPolling = true;
     this.poll();
-    console.log('Worker started — polling SQS...');
+    console.log('Worker started � polling SQS...');
   }
 
   stop(): void {
     this.isPolling = false;
   }
 
-  // Loop de polling
   private async poll(): Promise<void> {
     while (this.isPolling) {
       await this.receiveMessages();
     }
   }
 
-  // Recebe e processa uma mensagem do SQS
   private async receiveMessages(): Promise<void> {
-    // ReceiveMessageCommand:
-    // QueueUrl: env.SQS_QUEUE_URL
-    // MaxNumberOfMessages: 1
-    // WaitTimeSeconds: 20  (long polling — reduz custo e latência)
+    const command = new ReceiveMessageCommand({
+      QueueUrl: env.SQS_QUEUE_URL,
+      MaxNumberOfMessages: 1,
+      WaitTimeSeconds: 20,
+    });
 
-    // Se receber mensagem:
-    // 1. Parse do body como SqsMessage
-    // 2. Chamar processMessage(message, receiptHandle)
-    // 3. Se não houver mensagens, aguardar brevemente antes de tentar novamente
+    const response = await sqsClient.send(command);
+    const messages = response.Messages ?? [];
+
+    if (messages.length === 0) {
+      return;
+    }
+
+    for (const message of messages) {
+      if (!message.Body || !message.ReceiptHandle) {
+        console.error('Invalid SQS message received:', message);
+        continue;
+      }
+
+      let parsed: SqsMessage;
+      try {
+        parsed = JSON.parse(message.Body) as SqsMessage;
+      } catch (error) {
+        console.error('Failed to parse SQS message body:', error);
+        continue;
+      }
+
+      await this.processMessage(parsed, message.ReceiptHandle);
+    }
   }
 
   private async processMessage(message: SqsMessage, receiptHandle: string): Promise<void> {
-    // Notificar cliente SSE: status 'processing'
     sseManager.emit(message.clientId, {
       jobId: message.jobId,
       status: 'processing',
       fileName: message.fileName,
     });
 
+    let tempDir: string | undefined;
+    let tempFilePath: string | undefined;
+
     try {
-      // 1. Chamar GeminiService para extrair dados do PDF
+      tempDir = await fs.promises.mkdtemp(path.join(os.tmpdir(), 'lumi-'));
+      tempFilePath = path.join(tempDir, message.fileName);
+
+      await this.storageService.downloadToFile(message.s3Key, tempFilePath);
+
       const extracted = await this.geminiService.extractInvoiceData(
-        message.filePath,
+        tempFilePath,
         message.fileName
       );
 
-      // 2. Calcular variáveis derivadas
       const processed = buildProcessedInvoice(extracted, message.fileName);
-
-      // 3. Persistir no banco
       const invoice = await this.invoiceRepository.create(processed);
 
-      // 4. Deletar mensagem do SQS (confirmar processamento)
       await this.deleteMessage(receiptHandle);
 
-      // 5. Notificar sucesso via SSE
       sseManager.emit(message.clientId, {
         jobId: message.jobId,
         status: 'completed',
@@ -162,10 +186,8 @@ export class SqsWorker {
       });
 
     } catch (error) {
-      // Logar erro com jobId para rastreabilidade
       console.error(`Error processing job ${message.jobId}:`, error);
 
-      // Notificar falha via SSE
       sseManager.emit(message.clientId, {
         jobId: message.jobId,
         status: 'error',
@@ -173,19 +195,23 @@ export class SqsWorker {
         error: 'Failed to process document.',
       });
 
-      // Não deletar a mensagem do SQS em caso de erro
-      // Isso permite que o SQS tente novamente (até o maxReceiveCount configurado na fila)
-
     } finally {
-      // Sempre limpar o arquivo temporário
-      if (fs.existsSync(message.filePath)) {
-        fs.unlinkSync(message.filePath);
+      if (tempFilePath && fs.existsSync(tempFilePath)) {
+        fs.unlinkSync(tempFilePath);
+      }
+      if (tempDir) {
+        await fs.promises.rm(tempDir, { recursive: true, force: true });
       }
     }
   }
 
   private async deleteMessage(receiptHandle: string): Promise<void> {
-    // DeleteMessageCommand com QueueUrl e ReceiptHandle
+    const command = new DeleteMessageCommand({
+      QueueUrl: env.SQS_QUEUE_URL,
+      ReceiptHandle: receiptHandle,
+    });
+
+    await sqsClient.send(command);
   }
 }
 ```
@@ -243,3 +269,13 @@ Criar também uma **Dead Letter Queue** para mensagens que falharem 3 vezes.
 - [ ] SSE emite `processing` no início e `completed` ou `error` no final
 - [ ] Long polling configurado (WaitTimeSeconds: 20)
 - [ ] Nenhum `any`
+
+
+
+
+
+
+
+
+
+

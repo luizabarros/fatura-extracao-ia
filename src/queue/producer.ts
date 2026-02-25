@@ -4,7 +4,7 @@ import { sqsClient } from '../config/sqs';
 
 export interface SqsMessage {
   jobId: string;
-  filePath: string;
+  s3Key: string;
   fileName: string;
   clientId: string;
 }

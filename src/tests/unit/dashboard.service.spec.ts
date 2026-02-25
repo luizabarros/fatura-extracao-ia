@@ -1,9 +1,9 @@
 import { DashboardService } from '../../modules/dashboard/dashboard.service';
-import { InvoiceRepository } from '../../modules/invoices/invoice.repository';
+import { InvoiceRepository } from '../../modules/invoices/repositories/invoice.repository';
 import {
   EnergyResultsDto,
   FinancialResultsDto,
-} from '../../modules/invoices/invoice.dto';
+} from '../../modules/invoices/dtos/invoice.dto';
 
 describe('DashboardService', () => {
   const invoiceRepository = {

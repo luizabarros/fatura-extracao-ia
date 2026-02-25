@@ -29,8 +29,6 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
-    volumes:
-      - ./uploads:/app/uploads
     restart: unless-stopped
 
   worker:
@@ -44,8 +42,6 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
-    volumes:
-      - ./uploads:/app/uploads
     restart: unless-stopped
 
 volumes:

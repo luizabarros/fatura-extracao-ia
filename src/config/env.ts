@@ -12,6 +12,7 @@ interface Env {
   AWS_REGION: string;
   AWS_ACCESS_KEY_ID: string;
   AWS_SECRET_ACCESS_KEY: string;
+  S3_BUCKET: string;
   SQS_QUEUE_URL: string;
 }
 
@@ -44,5 +45,6 @@ export const env: Env = {
   AWS_REGION: requireEnv('AWS_REGION'),
   AWS_ACCESS_KEY_ID: requireEnv('AWS_ACCESS_KEY_ID'),
   AWS_SECRET_ACCESS_KEY: requireEnv('AWS_SECRET_ACCESS_KEY'),
+  S3_BUCKET: requireEnv('S3_BUCKET'),
   SQS_QUEUE_URL: requireEnv('SQS_QUEUE_URL'),
 };

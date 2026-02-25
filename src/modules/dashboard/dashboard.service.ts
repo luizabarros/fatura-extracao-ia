@@ -1,4 +1,4 @@
-import { InvoiceRepository } from '../invoices/invoice.repository';
+import { InvoiceRepository } from '../invoices/repositories/invoice.repository';
 import { EnergyResultsDto, FinancialResultsDto } from './dashboard.dto';
 
 export class DashboardService {

@@ -1,5 +1,5 @@
 import { Sequelize } from 'sequelize';
-import { Invoice } from '../modules/invoices/invoice.model';
+import { Invoice } from '../modules/invoices/models/invoice.model';
 import { env } from './env';
 
 export const sequelize = new Sequelize({

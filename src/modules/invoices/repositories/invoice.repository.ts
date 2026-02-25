@@ -1,13 +1,13 @@
-import { Op, Sequelize } from 'sequelize';
-import { sequelize } from '../../config/database';
-import { ProcessedInvoiceData } from '../../shared/interfaces/llm.interface';
+import { Op } from 'sequelize';
+import { sequelize } from '../../../config/database';
+import { ProcessedInvoiceData } from '../../../shared/interfaces/llm.interface';
 import {
   EnergyResultsDto,
   FinancialResultsDto,
   InvoiceResponseDto,
   ListInvoicesFilterDto,
-} from './invoice.dto';
-import { Invoice } from './invoice.model';
+} from '../dtos/invoice.dto';
+import { Invoice } from '../models/invoice.model';
 
 type AggregatedResult = {
   totalEnergyKwh?: number | string | null;

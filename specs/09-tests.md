@@ -162,7 +162,7 @@ describe('InvoiceService', () => {
       expect(mockSqsProducer.sendMessage).toHaveBeenCalledTimes(1);
       expect(mockSqsProducer.sendMessage).toHaveBeenCalledWith(
         expect.objectContaining({
-          filePath: mockFile.path,
+          s3Key: "invoices/mock-key.pdf",
           fileName: mockFile.originalname,
           clientId: 'cliente123',
         }),
@@ -319,3 +319,4 @@ describe('GET /api/invoices', () => {
 - [ ] Cobertura mínima do InvoiceService: 80%
 - [ ] Todos os casos de erro testados (sem arquivo, arquivo inválido, falha do SQS)
 - [ ] Nenhum `any` (usar `unknown` com type narrowing quando necessário)
+

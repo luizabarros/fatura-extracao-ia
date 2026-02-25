@@ -3,12 +3,15 @@ import {
   ReceiveMessageCommand,
 } from '@aws-sdk/client-sqs';
 import fs from 'fs';
+import os from 'os';
+import path from 'path';
 import { env } from '../config/env';
 import { sqsClient } from '../config/sqs';
 import { buildProcessedInvoice } from '../shared/calculations';
 import { ILLMService } from '../shared/interfaces/llm.interface';
+import { IStorageService } from '../shared/interfaces/storage.interface';
 import { sseManager } from '../sse/sse.manager';
-import { InvoiceRepository } from '../modules/invoices/invoice.repository';
+import { InvoiceRepository } from '../modules/invoices/repositories/invoice.repository';
 import { SqsMessage } from './producer';
 
 function sleep(ms: number): Promise<void> {
@@ -21,6 +24,7 @@ export class SqsWorker {
   constructor(
     private readonly geminiService: ILLMService,
     private readonly invoiceRepository: InvoiceRepository,
+    private readonly storageService: IStorageService,
   ) {}
 
   start(): void {
@@ -82,9 +86,17 @@ export class SqsWorker {
       fileName: message.fileName,
     });
 
+    let tempDir: string | undefined;
+    let tempFilePath: string | undefined;
+
     try {
+      tempDir = await fs.promises.mkdtemp(path.join(os.tmpdir(), 'lumi-'));
+      tempFilePath = path.join(tempDir, path.basename(message.fileName));
+
+      await this.storageService.downloadToFile(message.s3Key, tempFilePath);
+
       const extracted = await this.geminiService.extractInvoiceData(
-        message.filePath,
+        tempFilePath,
         message.fileName,
       );
 
@@ -109,8 +121,11 @@ export class SqsWorker {
         error: 'Failed to process document.',
       });
     } finally {
-      if (fs.existsSync(message.filePath)) {
-        fs.unlinkSync(message.filePath);
+      if (tempFilePath && fs.existsSync(tempFilePath)) {
+        fs.unlinkSync(tempFilePath);
+      }
+      if (tempDir) {
+        await fs.promises.rm(tempDir, { recursive: true, force: true });
       }
     }
   }

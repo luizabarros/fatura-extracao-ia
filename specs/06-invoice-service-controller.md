@@ -54,7 +54,7 @@ export class InvoiceService {
     // 1. Validar que o arquivo existe (AppError 400 se não)
     // 2. Gerar jobId com uuidv4()
     // 3. Enviar mensagem ao SQS via sqsProducer.sendMessage()
-    //    { jobId, filePath: file.path, fileName: file.originalname, clientId }
+    //    { jobId, s3Key, fileName: file.originalname, clientId }
     // 4. Retornar { jobId, fileName: file.originalname, message: 'Processing started' }
     //
     // Em caso de erro do SQS:
@@ -88,7 +88,7 @@ import { AppError } from '../../shared/errors/app.error';
 
 // Configuração do Multer
 const upload = multer({
-  dest: 'uploads/',
+  storage: multer.memoryStorage(),
   limits: { fileSize: 10 * 1024 * 1024 }, // 10MB
   fileFilter: (_req, file, cb) => {
     if (file.mimetype !== 'application/pdf') {
@@ -261,3 +261,4 @@ HTTP 200 OK
 - [ ] `GET /events/:clientId` mantém conexão SSE aberta
 - [ ] Erros inesperados retornam 500 com mensagem genérica (sem vazar stack trace)
 - [ ] Nenhum `any`
+
