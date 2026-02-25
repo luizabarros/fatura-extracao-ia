@@ -1,5 +1,7 @@
 import cors from 'cors';
 import express, { NextFunction, Request, Response } from 'express';
+import swaggerUi from 'swagger-ui-express';
+import { swaggerSpec } from './config/swagger';
 import { AppError } from './shared/errors/app.error';
 import dashboardRouter from './modules/dashboard/routes/dashboard.routes';
 import invoiceRouter from './modules/invoices/routes/invoice.routes';
@@ -10,6 +12,12 @@ const app = express();
 
 app.use(cors());
 app.use(express.json());
+
+app.use('/docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
+app.get('/docs.json', (_req, res) => {
+  res.setHeader('Content-Type', 'application/json');
+  res.send(swaggerSpec);
+});
 
 app.use('/api/invoices', invoiceRouter);
 app.use('/api/dashboard', dashboardRouter);
