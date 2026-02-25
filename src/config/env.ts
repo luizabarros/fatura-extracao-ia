@@ -34,6 +34,13 @@ function requireEnvAsNumber(key: string): number {
   return parsed;
 }
 
+function requireEnvAsBoolean(key: string): boolean {
+  const value = requireEnv(key).toLowerCase();
+  if (value === 'true') return true;
+  if (value === 'false') return false;
+  throw new Error(`Env var ${key} must be "true" or "false", got: "${value}"`);
+}
+
 export const env: Env = {
   PORT: Number(process.env.PORT) || 3000,
   NODE_ENV: process.env.NODE_ENV || 'development',
