@@ -12,6 +12,14 @@ export const sequelize = new Sequelize({
   database: env.DB_NAME,
   username: env.DB_USER,
   password: env.DB_PASSWORD,
+  dialectOptions: env.DB_SSL
+    ? {
+        ssl: {
+          require: true,
+          rejectUnauthorized: false,
+        },
+      }
+    : undefined,
   logging: env.NODE_ENV === 'development' ? (msg) => logger.debug(msg) : false,
   pool: {
     max: 5,

@@ -8,6 +8,7 @@ interface Env {
   DB_NAME: string;
   DB_USER: string;
   DB_PASSWORD: string;
+  DB_SSL: boolean;
   GEMINI_API_KEY: string;
   AWS_REGION: string;
   AWS_ACCESS_KEY_ID: string;
@@ -41,6 +42,7 @@ export const env: Env = {
   DB_NAME: requireEnv('DB_NAME'),
   DB_USER: requireEnv('DB_USER'),
   DB_PASSWORD: requireEnv('DB_PASSWORD'),
+  DB_SSL: requireEnvAsBoolean('DB_SSL'),
   GEMINI_API_KEY: requireEnv('GEMINI_API_KEY'),
   AWS_REGION: requireEnv('AWS_REGION'),
   AWS_ACCESS_KEY_ID: requireEnv('AWS_ACCESS_KEY_ID'),
