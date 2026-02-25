@@ -1,7 +1,9 @@
-import { DataTypes, QueryInterface, Sequelize } from 'sequelize';
+import { DataTypes, Sequelize } from 'sequelize';
 
-export async function up(queryInterface: QueryInterface): Promise<void> {
-  await queryInterface.createTable('invoices', {
+export async function up({ context }: any): Promise<void> {
+  await context.sequelize.query('CREATE EXTENSION IF NOT EXISTS pgcrypto');
+
+  await context.createTable('invoices', {
     id: {
       type: DataTypes.UUID,
       allowNull: false,
@@ -82,17 +84,19 @@ export async function up(queryInterface: QueryInterface): Promise<void> {
     },
   });
 
-  await queryInterface.addIndex('invoices', ['client_number'], {
+  await context.addIndex('invoices', ['client_number'], {
     name: 'idx_invoices_client_number',
   });
-  await queryInterface.addIndex('invoices', ['reference_month'], {
+
+  await context.addIndex('invoices', ['reference_month'], {
     name: 'idx_invoices_reference_month',
   });
-  await queryInterface.addIndex('invoices', ['client_number', 'reference_month'], {
+
+  await context.addIndex('invoices', ['client_number', 'reference_month'], {
     name: 'idx_invoices_client_month',
   });
 }
 
-export async function down(queryInterface: QueryInterface): Promise<void> {
-  await queryInterface.dropTable('invoices');
+export async function down({ context }: any): Promise<void> {
+  await context.dropTable('invoices');
 }

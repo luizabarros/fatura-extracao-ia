@@ -9,7 +9,7 @@ import { logger } from './shared/logger';
 
 async function bootstrap(): Promise<void> {
   void env;
-  await connectDatabase();
+  await connectDatabase(false);
 
   const geminiService = new GeminiService();
   const invoiceRepository = new InvoiceRepository();

@@ -32,13 +32,26 @@ const umzug = new Umzug({
   logger,
 });
 
-export async function connectDatabase(): Promise<void> {
-  try {
-    await sequelize.authenticate();
-    await umzug.up();
-    logger.info('Database connected');
-  } catch (error) {
-    logger.error({ error }, 'Unable to connect to the database');
-    throw error;
+export async function connectDatabase(runMigrations = true): Promise<void> {
+  const maxRetries = 10;
+  const retryDelay = 3000;
+
+  for (let attempt = 1; attempt <= maxRetries; attempt++) {
+    try {
+      await sequelize.authenticate();
+      if (runMigrations) {
+        await umzug.up();
+      }
+      logger.info('Database connected');
+      return;
+    } catch (error) {
+      logger.error(error);
+      logger.warn(`Database connection attempt ${attempt}/${maxRetries} failed`);
+      if (attempt === maxRetries) {
+        logger.error({ error }, 'Unable to connect to the database');
+        throw error;
+      }
+      await new Promise((resolve) => setTimeout(resolve, retryDelay));
+    }
   }
 }

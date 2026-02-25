@@ -11,17 +11,34 @@ export interface SqsMessage {
 }
 
 export class SqsProducer {
-  async sendMessage(message: SqsMessage): Promise<void> {
-    try {
-      const command = new SendMessageCommand({
-        QueueUrl: env.SQS_QUEUE_URL,
-        MessageBody: JSON.stringify(message),
-      });
+  private readonly maxRetries = 3;
+  private readonly retryDelay = 1000;
 
-      await sqsClient.send(command);
-    } catch (error: unknown) {
-      logger.error({ error }, 'Failed to send SQS message');
-      throw error;
+  async sendMessage(message: SqsMessage): Promise<void> {
+    for (let attempt = 1; attempt <= this.maxRetries; attempt++) {
+      try {
+        const command = new SendMessageCommand({
+          QueueUrl: env.SQS_QUEUE_URL,
+          MessageBody: JSON.stringify(message),
+        });
+
+        await sqsClient.send(command);
+        return;
+      } catch (error: unknown) {
+        logger.warn(
+          { error, attempt, maxRetries: this.maxRetries },
+          `SQS sendMessage attempt ${attempt}/${this.maxRetries} failed`,
+        );
+
+        if (attempt === this.maxRetries) {
+          logger.error({ error }, 'All SQS sendMessage attempts failed');
+          throw error;
+        }
+
+        const delay = this.retryDelay * attempt;
+        logger.info(`Retrying SQS in ${delay}ms...`);
+        await new Promise((resolve) => setTimeout(resolve, delay));
+      }
     }
   }
 }
