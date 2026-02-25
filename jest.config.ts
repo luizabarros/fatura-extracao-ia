@@ -3,6 +3,7 @@ export default {
   testEnvironment: 'node',
   roots: ['<rootDir>/src/tests'],
   testMatch: ['**/*.spec.ts'],
+  setupFiles: ['<rootDir>/src/tests/jest.setup.ts'],
   collectCoverageFrom: [
     'src/**/*.ts',
     '!src/tests/**',

@@ -1,0 +1,14 @@
+process.env.PORT = '3000';
+process.env.NODE_ENV = 'test';
+process.env.DB_HOST = 'localhost';
+process.env.DB_PORT = '5432';
+process.env.DB_NAME = 'lumi_db';
+process.env.DB_USER = 'lumi_user';
+process.env.DB_PASSWORD = 'lumi_password';
+process.env.DB_SSL = 'false';
+process.env.GEMINI_API_KEY = 'test-gemini-key';
+process.env.AWS_REGION = 'us-east-1';
+process.env.AWS_ACCESS_KEY_ID = 'test-access-key';
+process.env.AWS_SECRET_ACCESS_KEY = 'test-secret-key';
+process.env.S3_BUCKET = 'test-bucket';
+process.env.SQS_QUEUE_URL = 'https://sqs.us-east-1.amazonaws.com/123456789/test-queue';
