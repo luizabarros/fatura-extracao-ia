@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import multer from 'multer';
 import { AppError } from '../../../shared/errors/app.error';
+import rateLimit from 'express-rate-limit';
 import {
   listInvoicesHandler,
   uploadInvoiceHandler,
@@ -19,7 +20,16 @@ const upload = multer({
 
 const router = Router();
 
-router.post('/upload', upload.single('invoice'), uploadInvoiceHandler);
+const uploadLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  max: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  handler: (_req, res) =>
+    res.status(429).json({ error: 'Too many requests, please try again later.' }),
+});
+
+router.post('/upload', uploadLimiter, upload.single('invoice'), uploadInvoiceHandler);
 router.get('/', listInvoicesHandler);
 
 export default router;

@@ -5,6 +5,7 @@ import { SqsWorker } from './queue/worker';
 import { GeminiService } from './modules/invoices/gemini/gemini.service';
 import { S3StorageService } from './shared/storage/s3.storage';
 import { s3Client } from './config/s3';
+import { logger } from './shared/logger';
 
 async function bootstrap(): Promise<void> {
   void env;
@@ -18,12 +19,12 @@ async function bootstrap(): Promise<void> {
 
   process.on('SIGTERM', () => {
     worker.stop();
-    console.log('Worker shutting down...');
+    logger.info('Worker shutting down...');
     process.exit(0);
   });
 }
 
 bootstrap().catch((error) => {
-  console.error('Failed to start worker:', error);
+  logger.error({ error }, 'Failed to start worker');
   process.exit(1);
 });

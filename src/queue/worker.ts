@@ -10,6 +10,7 @@ import { sqsClient } from '../config/sqs';
 import { buildProcessedInvoice } from '../shared/calculations';
 import { ILLMService } from '../shared/interfaces/llm.interface';
 import { IStorageService } from '../shared/interfaces/storage.interface';
+import { logger } from '../shared/logger';
 import { sseManager } from '../sse/sse.manager';
 import { InvoiceRepository } from '../modules/invoices/repositories/invoice.repository';
 import { SqsMessage } from './producer';
@@ -30,7 +31,7 @@ export class SqsWorker {
   start(): void {
     this.isPolling = true;
     void this.poll();
-    console.log('Worker started — polling SQS...');
+    logger.info('Worker started — polling SQS...');
   }
 
   stop(): void {
@@ -60,7 +61,7 @@ export class SqsWorker {
 
     for (const message of messages) {
       if (!message.Body || !message.ReceiptHandle) {
-        console.error('Invalid SQS message received:', message);
+        logger.error({ message }, 'Invalid SQS message received');
         continue;
       }
 
@@ -68,7 +69,7 @@ export class SqsWorker {
       try {
         parsed = JSON.parse(message.Body) as SqsMessage;
       } catch (error: unknown) {
-        console.error('Failed to parse SQS message body:', error);
+        logger.error({ error }, 'Failed to parse SQS message body');
         continue;
       }
 
@@ -112,7 +113,7 @@ export class SqsWorker {
         data: invoice,
       });
     } catch (error: unknown) {
-      console.error(`Error processing job ${message.jobId}:`, error);
+      logger.error({ error, jobId: message.jobId }, 'Error processing job');
 
       sseManager.emit(message.clientId, {
         jobId: message.jobId,

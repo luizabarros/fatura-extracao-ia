@@ -1,8 +1,9 @@
-import express, { Request, Response, NextFunction } from 'express';
-import { AppError } from './shared/errors/app.error';
 import cors from 'cors';
+import express, { NextFunction, Request, Response } from 'express';
+import { AppError } from './shared/errors/app.error';
 import dashboardRouter from './modules/dashboard/routes/dashboard.routes';
 import invoiceRouter from './modules/invoices/routes/invoice.routes';
+import { logger } from './shared/logger';
 import sseRouter from './sse/sse.routes';
 
 const app = express();
@@ -25,7 +26,7 @@ app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
     return res.status(400).json({ error: err.message });
   }
 
-  console.error('Unexpected error:', err);
+  logger.error({ err }, 'Unexpected error');
   return res.status(500).json({ error: 'Internal server error.' });
 });
 

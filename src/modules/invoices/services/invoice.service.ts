@@ -2,6 +2,7 @@ import { v4 as uuidv4 } from 'uuid';
 import { SqsProducer } from '../../../queue/producer';
 import { AppError } from '../../../shared/errors/app.error';
 import { IStorageService } from '../../../shared/interfaces/storage.interface';
+import { logger } from '../../../shared/logger';
 import { InvoiceResponseDto, ListInvoicesFilterDto } from '../dtos/invoice.dto';
 import { InvoiceRepository } from '../repositories/invoice.repository';
 
@@ -51,7 +52,10 @@ export class InvoiceService {
       try {
         await this.storageService.deleteObject(s3Key);
       } catch (cleanupError: unknown) {
-        console.error('Failed to cleanup S3 object after queue failure:', cleanupError);
+        logger.error(
+          { cleanupError, s3Key },
+          'Failed to cleanup S3 object after queue failure',
+        );
       }
       throw new AppError('Failed to queue invoice for processing.', 500);
     }

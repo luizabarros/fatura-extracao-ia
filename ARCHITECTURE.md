@@ -87,6 +87,7 @@ SQS elimina a necessidade de gerenciar infraestrutura de Redis separada e é nat
 - PostgreSQL suporta queries de agregação eficientes (SUM, GROUP BY) necessárias para o dashboard
 - RDS free tier: 750h/mês com instância db.t3.micro
 - Sequelize escolhido pela familiaridade e maturidade no ecossistema Node.js
+- Migrations versionadas via Umzug (substitui sequelize.sync alter)
 - Índices em `client_number` e `reference_month` garantem performance nas queries de filtro
 
 ### 2.5 Notificação em Tempo Real — SSE (Server-Sent Events)
@@ -120,14 +121,9 @@ SQS elimina a necessidade de gerenciar infraestrutura de Redis separada e é nat
 - `DB_HOST` é sobrescrito automaticamente para `postgres` (nome do serviço Docker) via `environment`, sem necessidade de alterar o `.env`
 - Em produção (EC2), a aplicação roda com PM2 diretamente — Docker é usado para desenvolvimento local e portabilidade
 
-**Dois modos de execução local:**
+**Execução local:**
 ```bash
-# Modo completo — tudo containerizado (recomendado para avaliação)
 docker-compose up --build
-
-# Modo híbrido — só banco no Docker, app local (mais rápido para desenvolvimento)
-docker-compose up postgres
-npm run dev
 ```
 
 ---
@@ -303,11 +299,19 @@ Esta abordagem demonstra maturidade de processo: a IA é uma ferramenta, não o 
 | ORM | Sequelize 6 |
 | Upload | Multer |
 | Storage | AWS S3 |
+| Logger | Pino |
+| Rate Limiting | express-rate-limit |
 | Testes | Jest + Supertest |
 | Process Manager | PM2 |
 | Containerização | Docker + docker-compose (API + Worker + PostgreSQL) |
 | Hospedagem | AWS EC2 t2.micro |
 | CI/CD | — (fora do escopo) |
+
+
+
+
+
+
 
 
 

@@ -1,6 +1,7 @@
 import { SendMessageCommand } from '@aws-sdk/client-sqs';
 import { env } from '../config/env';
 import { sqsClient } from '../config/sqs';
+import { logger } from '../shared/logger';
 
 export interface SqsMessage {
   jobId: string;
@@ -19,7 +20,7 @@ export class SqsProducer {
 
       await sqsClient.send(command);
     } catch (error: unknown) {
-      console.error('Failed to send SQS message:', error);
+      logger.error({ error }, 'Failed to send SQS message');
       throw error;
     }
   }

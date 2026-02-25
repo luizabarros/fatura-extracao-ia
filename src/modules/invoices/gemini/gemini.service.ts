@@ -7,6 +7,7 @@ import {
 import { env } from '../../../config/env';
 import { parseGeminiExtraction } from './gemini.parser';
 import { extractionSchema } from './gemini.schema';
+import { logger } from '../../../shared/logger';
 
 export class GeminiService implements ILLMService {
   private readonly genAI: GoogleGenerativeAI;
@@ -64,7 +65,7 @@ export class GeminiService implements ILLMService {
       try {
         await this.fileManager.deleteFile(uploadResponse.file.name);
       } catch (error: unknown) {
-        console.error('Failed to delete file from Google File API:', error);
+        logger.error({ error }, 'Failed to delete file from Google File API');
       }
     }
   }
