@@ -113,7 +113,7 @@ export class SqsWorker {
         data: invoice,
       });
     } catch (error: unknown) {
-      logger.error({ error, jobId: message.jobId }, 'Error processing job');
+      logger.error({ err: error, jobId: message.jobId }, 'Error processing job');
 
       sseManager.emit(message.clientId, {
         jobId: message.jobId,
