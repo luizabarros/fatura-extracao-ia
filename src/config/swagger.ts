@@ -85,9 +85,9 @@ const options: swaggerJsdoc.Options = {
     },
   },
   apis: [
-    './src/modules/invoices/routes/*.ts',
-    './src/modules/dashboard/routes/*.ts',
-    './src/sse/*.ts',
+    './src/modules/invoices/routes/invoice.routes.ts',
+    './src/modules/dashboard/routes/dashboard.routes.ts',
+    './src/sse/sse.routes.ts',
   ],
 };
 
