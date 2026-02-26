@@ -84,7 +84,11 @@ const options: swaggerJsdoc.Options = {
       },
     },
   },
-  apis: ['./src/modules/invoices/routes/*.ts', './src/modules/dashboard/routes/*.ts', './src/sse/*.routes.ts'],
+  apis: [
+    './src/modules/invoices/routes/*.ts',
+    './src/modules/dashboard/routes/*.ts',
+    './src/sse/*.ts',
+  ],
 };
 
 export const swaggerSpec = swaggerJsdoc(options);
