@@ -14,6 +14,10 @@ const options: swaggerJsdoc.Options = {
         url: 'http://localhost:3000',
         description: 'Desenvolvimento local',
       },
+      {
+        url: `http://${process.env.EC2_PUBLIC_IP}:3000`,
+        description: 'Produção',
+      },
     ],
     components: {
       schemas: {

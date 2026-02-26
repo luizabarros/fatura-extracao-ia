@@ -10,7 +10,7 @@ API RESTful em Node.js + TypeScript para extração e processamento de faturas d
 |---|---|---|
 | Runtime | Node.js 20 + TypeScript 5 | Tipagem estrita (`strict: true`, sem `any`) |
 | Framework | Express 4 | Liberdade arquitetural sem overhead de NestJS |
-| LLM | Google Gemini 2.0 Flash Lite | File API nativa para PDF, Response Schema para JSON estruturado |
+| LLM | Google Gemini 2.0 Flash | File API nativa para PDF, Response Schema para JSON estruturado |
 | Fila | AWS SQS | Desacopla upload e processamento; free tier generoso |
 | Storage | AWS S3 | Armazenamento durável dos PDFs antes do processamento |
 | Banco | PostgreSQL (AWS RDS) + Sequelize 6 | Agregações eficientes para dashboard; migrations via Umzug |
@@ -45,6 +45,13 @@ PDFs de fatura têm ~500KB-2MB. Enviar como Base64 aumenta o tamanho em ~33% e c
 - **Retry com backoff no Gemini**: O retry respeita o `retryDelay` retornado pela API (429). Se o limite diário for atingido, a mensagem volta para o SQS e será retentada após o visibility timeout (300s).
 - **`rejectUnauthorized: false` no SSL do RDS**: Desabilita verificação do certificado CA. Aceitável para desafio técnico; em produção usaria o bundle de CA da AWS.
 
+## ⚠️ Limitações do Free Tier Gemini
+
+A API do Gemini Free Tier tem limite de **15 RPM** (requisições por minuto).
+Como cada fatura consome ~4 chamadas (upload, polling, generate, delete),
+processe **1 fatura por vez** com intervalo entre uploads:
+
+Mensagens não processadas permanecem no SQS e são retentadas automaticamente.
 ---
 
 ## Requisitos
@@ -328,3 +335,9 @@ O banco usa AWS RDS PostgreSQL com SSL (`rejectUnauthorized: false`).
 - Tech Lead adicionada como colaboradora: `elianemaciel`
 - Envio para: `gabriel@labs-lumi.com.br` e `eliane@labs-lumi.com.br`
 - Data limite: **01/03/2026 às 23:59**
+
+## Notas do Autor
+
+Algumas decisões foram simplificadas para caber no escopo do desafio.
+O objetivo principal foi demonstrar arquitetura assíncrona,
+integração com LLM e organização modular do código.
