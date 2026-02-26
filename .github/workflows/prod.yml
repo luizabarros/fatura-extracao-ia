@@ -54,9 +54,6 @@ jobs:
             cd ~/lumi-challenge
             git pull origin main
 
-            echo "=== Installing dependencies ==="
-            npm ci
-
             echo "=== Building TypeScript ==="
             npm run build
 
