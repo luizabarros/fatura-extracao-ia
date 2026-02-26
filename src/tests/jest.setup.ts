@@ -12,3 +12,4 @@ process.env.AWS_ACCESS_KEY_ID = 'test-access-key';
 process.env.AWS_SECRET_ACCESS_KEY = 'test-secret-key';
 process.env.S3_BUCKET = 'test-bucket';
 process.env.SQS_QUEUE_URL = 'https://sqs.us-east-1.amazonaws.com/123456789/test-queue';
+process.env.EC2_PUBLIC_IP = '127.0.0.1';

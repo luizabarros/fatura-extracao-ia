@@ -15,7 +15,7 @@ interface Env {
   AWS_SECRET_ACCESS_KEY: string;
   S3_BUCKET: string;
   SQS_QUEUE_URL: string;
-  EC2_PUBLIC_IP: string;
+  EC2_PUBLIC_IP?: string;
 }
 
 function requireEnv(key: string): string {
@@ -57,5 +57,5 @@ export const env: Env = {
   AWS_SECRET_ACCESS_KEY: requireEnv('AWS_SECRET_ACCESS_KEY'),
   S3_BUCKET: requireEnv('S3_BUCKET'),
   SQS_QUEUE_URL: requireEnv('SQS_QUEUE_URL'),
-  EC2_PUBLIC_IP: requireEnv('EC2_PUBLIC_IP'), 
+  EC2_PUBLIC_IP: process.env.EC2_PUBLIC_IP ?? '', 
 };
