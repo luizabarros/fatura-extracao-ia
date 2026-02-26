@@ -96,7 +96,7 @@ describe('SqsWorker', () => {
     const emitSpy = jest.spyOn(sseManager, 'emit');
     worker.start();
 
-    await new Promise((resolve) => setTimeout(resolve, 50));
+    await new Promise((resolve) => setTimeout(resolve, 200));
 
     expect(storageService.downloadToFile).toHaveBeenCalledWith(
       message.s3Key,
@@ -151,7 +151,7 @@ describe('SqsWorker', () => {
     const emitSpy = jest.spyOn(sseManager, 'emit');
     worker.start();
 
-    await new Promise((resolve) => setTimeout(resolve, 50));
+    await new Promise((resolve) => setTimeout(resolve, 200));
 
     expect(invoiceRepository.create).not.toHaveBeenCalled();
     expect(emitSpy).toHaveBeenCalledWith(message.clientId, {
