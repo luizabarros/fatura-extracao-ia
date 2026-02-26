@@ -57,7 +57,7 @@ jobs:
             set -e
 
             echo "=== Pulling latest code ==="
-            cd ~/lumi-invoices-api
+            cd ~/lumi-challenge
             git pull origin main
 
             echo "=== Installing dependencies ==="
