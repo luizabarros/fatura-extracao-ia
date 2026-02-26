@@ -31,18 +31,5 @@ services:
         condition: service_healthy
     restart: unless-stopped
 
-  worker:
-    build:
-      context: .
-      dockerfile: Dockerfile
-    container_name: lumi_worker
-    command: node dist/worker.process.js
-    env_file:
-      - .env
-    depends_on:
-      postgres:
-        condition: service_healthy
-    restart: unless-stopped
-
 volumes:
   lumi_postgres_data:

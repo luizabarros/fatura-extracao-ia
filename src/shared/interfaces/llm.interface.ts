@@ -16,15 +16,10 @@ export interface CalculatedFields {
   gdSavings: number;
 }
 
-export interface ProcessedInvoiceData
-  extends ExtractedInvoiceData,
-    CalculatedFields {
+export interface ProcessedInvoiceData extends ExtractedInvoiceData, CalculatedFields {
   fileName: string;
 }
 
 export interface ILLMService {
-  extractInvoiceData(
-    filePath: string,
-    fileName: string,
-  ): Promise<ExtractedInvoiceData>;
+  extractInvoiceData(buffer: Buffer, fileName: string): Promise<ExtractedInvoiceData>;
 }
