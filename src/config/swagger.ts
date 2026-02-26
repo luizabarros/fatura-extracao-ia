@@ -1,4 +1,5 @@
 import swaggerJsdoc from 'swagger-jsdoc';
+import { env } from './env';
 
 const options: swaggerJsdoc.Options = {
   definition: {
@@ -11,7 +12,7 @@ const options: swaggerJsdoc.Options = {
     },
     servers: [
       { url: 'http://localhost:3000', description: 'Desenvolvimento local' },
-      { url: `http://${process.env.EC2_PUBLIC_IP}:3000`, description: 'Produção' },
+      { url: `http://${env.EC2_PUBLIC_IP}:3000`, description: 'Produção' },
     ],
     tags: [
       { name: 'Faturas', description: 'Upload e listagem de faturas' },
