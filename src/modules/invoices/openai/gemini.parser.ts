@@ -1,7 +1,7 @@
 import { ExtractedInvoiceData } from '../../../shared/interfaces/llm.interface';
 import { isRecord } from '../../../shared/utils/guards';
 import { parseNonEmptyString, parseNumber } from '../../../shared/utils/parsing';
-import { RawEnergyBlock, RawExtraction } from './gemini.schema';
+import { RawEnergyBlock, RawExtraction } from './openai.schema';
 
 const parseEnergyBlock = (value: unknown, fieldName: string): RawEnergyBlock => {
   if (!isRecord(value)) {

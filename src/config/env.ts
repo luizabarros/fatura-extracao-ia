@@ -9,7 +9,7 @@ interface Env {
   DB_USER: string;
   DB_PASSWORD: string;
   DB_SSL: boolean;
-  GEMINI_API_KEY: string;
+  OPENAI_API_KEY: string;
   EC2_PUBLIC_IP?: string;
 }
 
@@ -42,6 +42,6 @@ export const env: Env = {
   DB_USER: requireEnv('DB_USER'),
   DB_PASSWORD: requireEnv('DB_PASSWORD'),
   DB_SSL: requireEnvAsBoolean('DB_SSL'),
-  GEMINI_API_KEY: requireEnv('GEMINI_API_KEY'),
+  OPENAI_API_KEY: requireEnv('OPENAI_API_KEY'),
   EC2_PUBLIC_IP: process.env.EC2_PUBLIC_IP ?? '',
 };

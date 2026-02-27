@@ -2,7 +2,7 @@ import { Readable } from 'stream';
 import { AppError } from '../../shared/errors/app.error';
 import { InvoiceService } from '../../modules/invoices/services/invoice.service';
 import { InvoiceRepository } from '../../modules/invoices/repositories/invoice.repository';
-import { GeminiService } from '../../modules/invoices/gemini/gemini.service';
+import { OpenAIService } from '../../modules/invoices/openai/openai.service';
 import { InvoiceResponseDto } from '../../modules/invoices/dtos/invoice.dto';
 
 function makeFile(overrides: Partial<Express.Multer.File> = {}): Express.Multer.File {
@@ -49,44 +49,51 @@ describe('InvoiceService', () => {
     findAll: jest.fn<Promise<InvoiceResponseDto[]>, [unknown]>(),
   } as unknown as InvoiceRepository;
 
-  const geminiService = {
+  const openAIService = {
     extractInvoiceData: jest.fn(),
-  } as unknown as GeminiService;
+  } as unknown as OpenAIService;
 
   beforeEach(() => jest.clearAllMocks());
 
   it('should throw AppError when file is not provided', async () => {
-    const service = new InvoiceService(invoiceRepository, geminiService);
+    const service = new InvoiceService(invoiceRepository, openAIService);
     await expect(service.processInvoice(undefined)).rejects.toBeInstanceOf(AppError);
   });
 
   it('should throw AppError when buffer is empty', async () => {
-    const service = new InvoiceService(invoiceRepository, geminiService);
-    await expect(service.processInvoice(makeFile({ buffer: Buffer.alloc(0) }))).rejects.toBeInstanceOf(AppError);
+    const service = new InvoiceService(invoiceRepository, openAIService);
+    await expect(
+      service.processInvoice(makeFile({ buffer: Buffer.alloc(0) })),
+    ).rejects.toBeInstanceOf(AppError);
   });
 
   it('should extract, calculate, persist and return the invoice', async () => {
-    const service = new InvoiceService(invoiceRepository, geminiService);
-    (geminiService.extractInvoiceData as jest.Mock).mockResolvedValue(mockExtracted);
+    const service = new InvoiceService(invoiceRepository, openAIService);
+    (openAIService.extractInvoiceData as jest.Mock).mockResolvedValue(mockExtracted);
     (invoiceRepository.create as jest.Mock).mockResolvedValue(mockInvoice);
 
     const result = await service.processInvoice(makeFile());
 
-    expect(geminiService.extractInvoiceData).toHaveBeenCalledWith(expect.any(Buffer), 'invoice.pdf');
+    expect(openAIService.extractInvoiceData).toHaveBeenCalledWith(
+      expect.any(Buffer),
+      'invoice.pdf',
+    );
     expect(invoiceRepository.create).toHaveBeenCalledTimes(1);
     expect(result).toBe(mockInvoice);
   });
 
-  it('should throw when Gemini fails', async () => {
-    const service = new InvoiceService(invoiceRepository, geminiService);
-    (geminiService.extractInvoiceData as jest.Mock).mockRejectedValue(new Error('LLM error'));
+  it('should throw when OpenAI fails', async () => {
+    const service = new InvoiceService(invoiceRepository, openAIService);
+    (openAIService.extractInvoiceData as jest.Mock).mockRejectedValue(
+      new Error('LLM error'),
+    );
 
     await expect(service.processInvoice(makeFile())).rejects.toThrow('LLM error');
     expect(invoiceRepository.create).not.toHaveBeenCalled();
   });
 
   it('should list invoices using repository', async () => {
-    const service = new InvoiceService(invoiceRepository, geminiService);
+    const service = new InvoiceService(invoiceRepository, openAIService);
     (invoiceRepository.findAll as jest.Mock).mockResolvedValue([mockInvoice]);
 
     const result = await service.listInvoices({ clientNumber: '123456' });

@@ -1,4 +1,4 @@
-import { parseGeminiExtraction } from '../../modules/invoices/gemini/gemini.parser';
+import { parseGeminiExtraction } from '../../modules/invoices/openai/gemini.parser';
 
 function makeMockLLMResponse(overrides: Record<string, unknown> = {}): unknown {
   return {

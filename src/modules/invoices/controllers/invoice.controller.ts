@@ -1,9 +1,9 @@
 import { NextFunction, Request, Response } from 'express';
 import { InvoiceRepository } from '../repositories/invoice.repository';
 import { InvoiceService } from '../services/invoice.service';
-import { GeminiService } from '../gemini/gemini.service';
+import { OpenAIService } from '../openai/openai.service';
 
-const invoiceService = new InvoiceService(new InvoiceRepository(), new GeminiService());
+const invoiceService = new InvoiceService(new InvoiceRepository(), new OpenAIService());
 
 export const uploadInvoiceHandler = async (
   req: Request,

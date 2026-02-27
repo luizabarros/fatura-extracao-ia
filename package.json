@@ -17,7 +17,6 @@
   "dependencies": {
     "@aws-sdk/client-s3": "^3.997.0",
     "@aws-sdk/client-sqs": "^3.997.0",
-    "@google/generative-ai": "^0.24.1",
     "cors": "^2.8.6",
     "dotenv": "^17.3.1",
     "express": "^4.21.2",
@@ -25,6 +24,7 @@
     "form-data": "^4.0.0",
     "multer": "^2.0.2",
     "node-fetch": "^2.7.0",
+    "openai": "^6.25.0",
     "pg": "^8.18.0",
     "pg-hstore": "^2.3.4",
     "pino": "^9.5.0",
