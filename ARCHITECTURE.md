@@ -13,7 +13,7 @@ Cliente HTTP
     v
 EC2 (Express API — server.ts)
     |
-    |-- POST /api/invoices/upload   -> valida PDF -> Gemini (base64) -> calcula -> persiste -> 201
+    |-- POST /api/invoices/upload   -> valida PDF -> GPT-4o (base64) -> calcula -> persiste -> 201
     |-- GET  /api/invoices          -> consulta banco com filtros
     |-- GET  /api/dashboard/energy-results
     |-- GET  /api/dashboard/financial-results
@@ -32,14 +32,17 @@ PostgreSQL (AWS RDS)
 
 Express oferece liberdade arquitetural sem o overhead de configuração do NestJS. TypeScript com `strict: true` e sem `any` garante segurança de tipos em toda a cadeia de dados. Separação de responsabilidades implementada manualmente via módulos, sem depender do DI container do NestJS.
 
-### 2.2 LLM — Gemini 2.0 Flash
+### 2.2 LLM — OpenAI GPT-4o
 
-**Escolha:** Google Gemini 2.0 Flash via `@google/generative-ai`
+**Escolha:** OpenAI GPT-4o via Responses API (`openai` SDK)
 
-Suporte nativo a documentos via `inlineData` (base64) — o PDF é enviado diretamente na requisição sem etapas intermediárias. Response Schema garante JSON estruturado, forçando o modelo a seguir o contrato de dados e evitar alucinações. Free tier generoso, suficiente para o volume do desafio. Multimodalidade nativa: o modelo interpreta o layout visual da fatura, superior a OCR para tabelas complexas.
+Suporte nativo a PDF via `input_file` com base64 — o documento é enviado diretamente na requisição sem etapas intermediárias. Structured Outputs com `json_schema` e `strict: true` garante que o modelo siga exatamente o contrato de dados definido, evitando alucinações e campos faltando. Multimodalidade nativa: o modelo interpreta o layout visual da fatura, superior a OCR para tabelas complexas.
 
-**Por que base64 e não File API?**
-PDFs de fatura têm ~200KB-500KB. Enviar via `inlineData` elimina o passo de upload separado + polling de estado ACTIVE e não adiciona latência. A File API faria sentido para arquivos acima de ~20MB ou cenários com reuso do mesmo arquivo em múltiplas requisições.
+**Por que base64 e não Files API separada?**
+PDFs de fatura têm ~200KB-500KB. Enviar via `input_file` inline elimina o passo de upload separado e não adiciona latência para este tamanho. A Files API faria sentido para arquivos maiores ou reuso do mesmo arquivo em múltiplas requisições.
+
+**Por que Responses API e não Chat Completions?**
+A Responses API suporta `input_file` com `file_data` base64 diretamente no payload, que é o caminho oficial da OpenAI para envio de PDFs sem upload prévio.
 
 ### 2.3 Banco de Dados — PostgreSQL + Sequelize
 
@@ -67,7 +70,7 @@ Cada classe tem uma única responsabilidade:
 
 | Arquivo | Responsabilidade |
 |---|---|
-| `GeminiService` | Comunicação com a API do Gemini |
+| `OpenAIService` | Comunicação com a API da OpenAI |
 | `InvoiceRepository` | Queries ao banco de dados |
 | `InvoiceService` | Orquestração da lógica de negócio |
 | `InvoiceController` | Receber requisição HTTP e retornar resposta |
@@ -75,7 +78,7 @@ Cada classe tem uma única responsabilidade:
 
 ### OCP — Open/Closed Principle
 
-A interface `ILLMService` define o contrato de extração de dados. `GeminiService` implementa essa interface. Para trocar por OpenAI ou Claude, basta criar uma nova implementação da mesma interface sem alterar `InvoiceService`.
+A interface `ILLMService` define o contrato de extração de dados. `OpenAIService` implementa essa interface. Para trocar por Gemini ou Claude, basta criar uma nova implementação da mesma interface sem alterar `InvoiceService`.
 
 ```typescript
 // Contrato (não muda)
@@ -84,18 +87,18 @@ interface ILLMService {
 }
 
 // Implementação (substituível)
-class GeminiService implements ILLMService { ... }
+class OpenAIService implements ILLMService { ... }
 ```
 
 ### DIP — Dependency Inversion Principle
 
-`InvoiceService` não instancia `GeminiService` diretamente — recebe a dependência via construtor tipada pela interface. Isso é o que permite o mock nos testes unitários sem chamadas reais ao Gemini.
+`InvoiceService` não instancia `OpenAIService` diretamente — recebe a dependência via construtor tipada pela interface. Isso é o que permite o mock nos testes unitários sem chamadas reais à OpenAI.
 
 ```typescript
 class InvoiceService {
   constructor(
     private readonly invoiceRepository: InvoiceRepository,
-    private readonly geminiService: ILLMService,
+    private readonly llmService: ILLMService,
   ) {}
 }
 ```
@@ -123,7 +126,7 @@ Nesses módulos, LSP e ISP têm impacto reduzido dado o escopo do projeto. Forç
 
 | Método | Rota | Descrição |
 |---|---|---|
-| `POST` | `/api/invoices/upload` | Recebe PDF, processa via Gemini, retorna invoice (201) |
+| `POST` | `/api/invoices/upload` | Recebe PDF, processa via GPT-4o, retorna invoice (201) |
 | `GET` | `/api/invoices` | Lista faturas. Filtros: `?clientNumber=&referenceMonth=` |
 | `GET` | `/api/dashboard/energy-results` | Consumo total kWh vs Energia Compensada kWh |
 | `GET` | `/api/dashboard/financial-results` | Valor Total sem GD (R$) vs Economia GD (R$) |
@@ -138,7 +141,7 @@ Nesses módulos, LSP e ISP têm impacto reduzido dado o escopo do projeto. Forç
 |---|---|---|---|
 | `id` | UUID PK | — | Identificador único |
 | `client_number` | VARCHAR(20) | ✅ | Nº do cliente (extraído pelo LLM) |
-| `reference_month` | VARCHAR(10) | ✅ | Mês de referência (ex: SET/2024) |
+| `reference_month` | VARCHAR(10) | ✅ | Mês de referência (ex: JAN/2024) |
 | `electric_energy_kwh` | DECIMAL(10,2) | — | Energia Elétrica — quantidade |
 | `electric_energy_value` | DECIMAL(10,2) | — | Energia Elétrica — valor R$ |
 | `sceee_energy_kwh` | DECIMAL(10,2) | — | Energia SCEE s/ ICMS — quantidade |
@@ -175,9 +178,9 @@ gdSavings            = compensatedEnergyValue
 1. Cliente faz POST /api/invoices/upload com arquivo PDF
 2. Multer valida: apenas PDF, máx 10MB (memory storage)
 3. Buffer do PDF é convertido para base64
-4. GeminiService.extractInvoiceData() envia o PDF inline + prompt para o Gemini
-5. Gemini retorna JSON estruturado conforme o Response Schema
-6. gemini.parser.ts valida e tipifica os campos retornados
+4. OpenAIService.extractInvoiceData() envia o PDF inline + prompt via Responses API
+5. GPT-4o retorna JSON estruturado conforme o json_schema definido
+6. openai.parser.ts valida e tipifica os campos retornados
 7. calculations.ts calcula as variáveis derivadas
 8. InvoiceRepository.create() persiste no banco
 9. API retorna 201 com o invoice completo
@@ -191,13 +194,13 @@ gdSavings            = compensatedEnergyValue
 |---|---|
 | Runtime | Node.js 20 + TypeScript 5 |
 | Framework | Express 4 |
-| LLM | Google Gemini 2.0 Flash |
+| LLM | OpenAI GPT-4o |
 | Banco | PostgreSQL |
 | ORM | Sequelize 6 |
 | Upload | Multer |
 | Logger | Pino |
 | Rate Limiting | express-rate-limit |
-| Testes | Jest |
+| Testes | Jest + Supertest |
 | Process Manager | PM2 |
 | Containerização | Docker + docker-compose |
 | Hospedagem | AWS EC2 t3.micro |
