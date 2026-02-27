@@ -6,5 +6,5 @@ process.env.DB_NAME = 'lumi_db';
 process.env.DB_USER = 'lumi_user';
 process.env.DB_PASSWORD = 'lumi_password';
 process.env.DB_SSL = 'false';
-process.env.GEMINI_API_KEY = 'test-gemini-key';
+process.env.OPENAI_API_KEY = 'test-openai-key';
 process.env.EC2_PUBLIC_IP = '127.0.0.1';
